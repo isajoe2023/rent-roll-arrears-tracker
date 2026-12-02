@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rent Roll &amp; Arrears</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14232b;--side:#12343b;--paper:#f4f5f2;--line:#dfe3df;--mut:#5d6b70;--acc:#e4b04a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 'IBM Plex Sans',system-ui,sans-serif;color:var(--ink);background:var(--paper);display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--side);color:#e6efef;padding:24px 14px;position:sticky;top:0;height:100vh}
+.brand{font:600 20px 'Source Serif 4',serif;padding:0 10px 2px}
+#sub{font-size:13px;color:#9fb8ba;padding:0 10px 22px}
+nav button{display:block;width:100%;padding:10px 12px;margin:2px 0;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+nav button:hover{background:#1b4650}
+nav button.on{background:var(--acc);color:#1a2a2e;font-weight:600}
+.refresh{margin-top:18px;opacity:.8}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:32px 40px;max-width:1100px;width:100%}
+h1{font:600 28px 'Source Serif 4',serif;margin:0 0 20px}
+h2{font-size:16px;margin:0 0 12px}
+.mut{color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px}
+.big{font:600 44px/1.1 'Source Serif 4',serif;margin:0 0 4px}
+.big span{font:400 16px 'IBM Plex Sans',sans-serif;color:var(--mut);margin-left:8px}
+.bar{height:12px;background:#e8ece8;border-radius:6px;overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:#2e7d4f}
+.grid{display:grid;gap:16px;margin-top:16px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1.3fr 1fr}
+.kpi b{display:block;font:600 30px 'Source Serif 4',serif}
+.kpi span{color:var(--mut);font-size:13px}
+.brow{display:grid;grid-template-columns:70px 1fr 140px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.trk{height:10px;background:#e8ece8;border-radius:5px;overflow:hidden}
+.trk i{display:block;height:100%;background:#2e7d4f}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-bottom:1px solid #edf0ed}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{padding:2px 10px;border-radius:12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+input,select{font:inherit;padding:9px 12px;border:1px solid #c9d0cc;border-radius:8px;background:#fff;width:100%}
+.tools input{width:260px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 14px;border:1px solid #c9d0cc;border-radius:16px;background:#fff;font:inherit;font-size:13.5px;cursor:pointer}
+.chip.on{background:var(--side);color:#fff;border-color:var(--side)}
+.btn{padding:10px 20px;border:0;border-radius:8px;background:var(--side);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.sm{padding:5px 12px;font-size:13px;font-weight:500}
+.btn:disabled{opacity:.6;cursor:wait}
+.form{max-width:440px;display:grid;gap:14px}
+.form label{display:grid;gap:4px;font-weight:500}
+.scroll{overflow-x:auto}
+.warn{background:#fdf1d8;border:1px solid var(--acc);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a2a2e;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.bad{background:#8f1d17}
+@media(max-width:820px){
+body{grid-template-columns:1fr}
+aside{position:static;height:auto;padding:14px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{width:auto;white-space:nowrap}
+main{padding:20px 16px}
+.g3,.g2{grid-template-columns:1fr}
+.tools input{width:100%}
+.brow{grid-template-columns:60px 1fr}.brow .num{grid-column:1/-1;text-align:left}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">Rent Roll</div>
+  <div id="sub">Loading…</div>
+  <nav aria-label="Main">
+    <button data-v="dashboard">Dashboard</button>
+    <button data-v="roll">Rent roll</button>
+    <button data-v="arrears">Arrears</button>
+    <button data-v="pay">Record payment</button>
+    <button data-v="tenant">Add tenant</button>
+    <button data-v="block">Add block</button>
+    <button class="refresh" id="refresh">Refresh data</button>
+  </nav>
+</aside>
+<main id="main"><p class="mut">Loading your rent roll…</p></main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s);
+const ST=['Paid','Partial','Pending','Overdue','Vacant'];
+const COL={Paid:'#2e7d4f',Partial:'#b7791f',Pending:'#2f6da3',Overdue:'#b3261e',Vacant:'#8a9498'};
+let D=null,view='dashboard',filter='All',q='';
+const sum=(a,k)=>a.reduce((t,x)=>t+x[k],0);
+const blk=u=>u==='(no unit)'?'Unassigned':(u.replace(/\d.*$/,'').toUpperCase()||u);
+const warn=()=>{const n=D.units.filter(x=>x.unit==='(no unit)').length;return n?`<div class="warn">${n} ${n===1?'tenant has':'tenants have'} no unit code. Type one in column A of the sheet so rent and occupancy add up.</div>`:''};
+const money=n=>'$'+Math.round(n).toLocaleString('en-US');
+const fmtDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pill=s=>`<span class="pill" style="background:${COL[s]}1f;color:${COL[s]}">${s}</span>`;
+
+function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='show'+(bad?' bad':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='',3500)}
+function load(){google.script.run.withSuccessHandler(d=>{D=d;render()}).withFailureHandler(e=>{$('#main').innerHTML='<div class="card"><b>Could not load the sheet.</b><p>'+esc(e.message)+'</p><p class="mut">Check that the tab is named "Rent Roll" and that you opened this script from that spreadsheet.</p></div>'}).getData()}
+
+function stats(){
+  const u=D.units,o=u.filter(x=>x.status!=='Vacant'),over=u.filter(x=>x.status==='Overdue');
+  const due=sum(o,'rent'),paid=sum(o,'paid');
+  return{n:u.length,occN:o.length,occ:u.length?Math.round(o.length/u.length*100):0,due,paid,pct:due?Math.round(paid/due*100):0,over,arrears:sum(over,'balance')};
+}
+
+function dashboard(){
+  const s=stats();
+  return`<h1>Dashboard</h1>${warn()}
+<section class="card"><p class="big">${money(s.paid)}<span>collected of ${money(s.due)} due</span></p>
+<div class="bar"><i style="width:${s.pct}%"></i></div>
+<p class="mut" style="margin:0">${s.pct}% collected. ${money(s.arrears)} is overdue across ${s.over.length} ${s.over.length===1?'unit':'units'}.</p></section>
+<div class="grid g3">
+<div class="card kpi"><b>${s.occ}%</b><span>Occupancy, ${s.occN} of ${s.n} units</span></div>
+<div class="card kpi"><b>${s.over.length}</b><span>Units overdue</span></div>
+<div class="card kpi"><b>${s.n-s.occN}</b><span>Vacant units</span></div></div>
+<div class="grid g2">
+<div class="card"><h2>Collected by block</h2>${byBlock()}</div>
+<div class="card"><h2>Needs attention</h2>${attn(s)}</div></div>
+<div class="card" style="margin-top:16px"><h2>Units by status</h2>${statusBar()}</div>`;
+}
+function byBlock(){
+  const m={};D.units.forEach(x=>{const k=blk(x.unit);m[k]=m[k]||{due:0,paid:0};if(x.status!=='Vacant'){m[k].due+=x.rent;m[k].paid+=x.paid}});
+  const mx=Math.max(...Object.values(m).map(v=>v.due),1);
+  return Object.keys(m).sort().map(k=>`<div class="brow"><span>Block ${esc(k)}</span><div><div class="trk" style="width:${m[k].due/mx*100}%"><i style="width:${m[k].due?Math.min(100,m[k].paid/m[k].due*100):0}%"></i></div></div><span class="num">${m[k].due?money(m[k].paid)+' of '+money(m[k].due):'No tenants yet'}</span></div>`).join('');
+}
+function attn(s){
+  if(!s.over.length)return'<p class="mut">No overdue rent right now.</p>';
+  return'<table><tbody>'+[...s.over].sort((a,b)=>b.balance-a.balance).slice(0,5).map(x=>`<tr><td><b>${esc(x.tenant)}</b><br><span class="mut">${esc(x.unit)}, ${x.days} days late</span></td><td class="num">${money(x.balance)}</td></tr>`).join('')+'</tbody></table>';
+}
+function statusBar(){
+  const c={};D.units.forEach(x=>c[x.status]=(c[x.status]||0)+1);
+  const k=ST.filter(s=>c[s]);
+  return'<div class="stack">'+k.map(s=>`<div style="flex:${c[s]};background:${COL[s]}"></div>`).join('')+'</div><div class="leg">'+k.map(s=>`<span><i style="background:${COL[s]}"></i>${s} ${c[s]}</span>`).join('')+'</div>';
+}
+
+function roll(){
+  return`<h1>Rent roll</h1>${warn()}<div class="tools"><input id="q" type="search" placeholder="Search unit or tenant" value="${esc(q)}" aria-label="Search units">
+<div class="chips">${['All',...ST].map(k=>`<button class="chip${k===filter?' on':''}" data-f="${k}">${k}</button>`).join('')}</div></div>
+<div class="card scroll"><div id="tbl">${tbl()}</div></div>`;
+}
+function tbl(){
+  const r=D.units.filter(x=>(filter==='All'||x.status===filter)&&(x.unit+' '+x.tenant).toLowerCase().includes(q.toLowerCase()));
+  if(!r.length)return'<p class="mut">No units match. Clear the search or choose another status.</p>';
+  return`<table><thead><tr><th>Unit</th><th>Tenant</th><th class="num">Rent due</th><th>Due date</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.unit)}</td><td>${x.tenant?esc(x.tenant):'<span class="mut">Vacant</span>'}</td><td class="num">${x.tenant?money(x.rent):''}</td><td>${fmtDate(x.due)}</td><td class="num">${x.tenant?money(x.paid):''}</td><td class="num">${x.tenant?money(x.balance):''}</td><td>${pill(x.status)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function arrears(){
+  const r=D.units.filter(x=>x.status==='Overdue').sort((a,b)=>b.days-a.days||b.balance-a.balance);
+  if(!r.length)return'<h1>Arrears</h1><div class="card"><p style="margin:0">No overdue rent. Everything due so far is collected.</p></div>';
+  return`<h1>Arrears</h1><div class="card scroll"><table><thead><tr><th>Unit</th><th>Tenant</th><th>Due date</th><th class="num">Days overdue</th><th class="num">Balance</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.unit)}</td><td>${esc(x.tenant)}</td><td>${fmtDate(x.due)}</td><td class="num">${x.days}</td><td class="num"><b>${money(x.balance)}</b></td><td><button class="btn sm" data-c="${esc(x.unit)}">Copy reminder</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function pay(){
+  const o=D.units.filter(x=>x.tenant&&x.balance>0&&x.unit!=='(no unit)');
+  if(!o.length)return'<h1>Record payment</h1><div class="card"><p style="margin:0">Nothing to collect. Every occupied unit is paid in full.</p></div>';
+  return`<h1>Record payment</h1><form id="payform" class="card form">
+<label>Unit<select id="unit" required><option value="">Choose a unit</option>${o.map(x=>`<option value="${esc(x.unit)}">${esc(x.unit)}, ${esc(x.tenant)} (${money(x.balance)} owed)</option>`).join('')}</select></label>
+<label>Amount received<input id="amt" type="number" min="1" step="0.01" required></label>
+<label>Date received<input id="pdate" type="date" value="${D.reportDate}" required></label>
+<button class="btn" id="save">Save payment</button></form>`;
+}
+function bindPay(){
+  const s=$('#unit');if(!s)return;
+  s.onchange=()=>{const u=D.units.find(x=>x.unit===s.value);$('#amt').value=u?u.balance:''};
+  $('#payform').onsubmit=e=>{
+    e.preventDefault();const b=$('#save');b.disabled=true;b.textContent='Saving…';
+    google.script.run.withSuccessHandler(d=>{D=d;view='dashboard';render();toast('Payment saved')})
+      .withFailureHandler(err=>{b.disabled=false;b.textContent='Save payment';toast(err.message,true)})
+      .recordPayment(s.value,$('#amt').value,$('#pdate').value);
+  };
+}
+
+function tenant(){
+  const v=D.units.filter(x=>!x.tenant);
+  if(!v.length)return'<h1>Add tenant</h1><div class="card"><p>Every unit has a tenant. Add a block or more units first.</p><button class="btn" data-go="block">Add units</button></div>';
+  return`<h1>Add tenant</h1><form id="tform" class="card form">
+<label>Vacant unit<select id="tunit" required><option value="">Choose a unit</option>${v.map(x=>`<option value="${esc(x.unit)}">${esc(x.unit)}, Block ${esc(blk(x.unit))}</option>`).join('')}</select></label>
+<label>Tenant name<input id="tname" type="text" required maxlength="80"></label>
+<label>Monthly rent<input id="trent" type="number" min="1" step="0.01" required></label>
+<label>First rent due date<input id="tdue" type="date" value="${D.reportDate}" required></label>
+<button class="btn" id="tsave">Save tenant</button></form>`;
+}
+function block(){
+  const bs=[...new Set(D.units.map(x=>blk(x.unit)))].sort();
+  return`<h1>Add block</h1><form id="bform" class="card form">
+<label>Block name<input id="bname" list="blist" type="text" required maxlength="6" pattern="[A-Za-z]{1,6}" placeholder="For example D" autocomplete="off"></label>
+<datalist id="blist">${bs.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+<label>Number of units<input id="bcount" type="number" min="1" max="50" value="4" required></label>
+<p class="mut" style="margin:0">New units start vacant and are numbered from 101, for example D101 and D102. Type an existing block name to add more units to it. Current blocks: ${bs.length?bs.map(esc).join(', '):'none'}.</p>
+<button class="btn" id="bsave">Create units</button></form>`;
+}
+function bindForm(id,btn,label,call,ok){
+  const f=$('#'+id);if(!f)return;
+  f.onsubmit=e=>{
+    e.preventDefault();const b=$('#'+btn);b.disabled=true;b.textContent='Saving…';
+    call(google.script.run
+      .withSuccessHandler(d=>{D=d;filter='All';q='';view='roll';render();toast(ok)})
+      .withFailureHandler(err=>{b.disabled=false;b.textContent=label;toast(err.message,true)}));
+  };
+}
+
+function render(){
+  document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  $('#sub').textContent='Report date: '+fmtDate(D.reportDate);
+  $('#main').innerHTML={dashboard,roll,arrears,pay,tenant,block}[view]();
+  if(view==='roll')$('#q').oninput=e=>{q=e.target.value;$('#tbl').innerHTML=tbl()};
+  if(view==='pay')bindPay();
+  if(view==='tenant')bindForm('tform','tsave','Save tenant',r=>r.addTenant($('#tunit').value,$('#tname').value,$('#trent').value,$('#tdue').value),'Tenant added');
+  if(view==='block')bindForm('bform','bsave','Create units',r=>r.addBlock($('#bname').value,$('#bcount').value),'Units created');
+}
+
+function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>fallbackCopy(t))}else fallbackCopy(t);toast('Reminder copied')}
+
+document.querySelector('nav').addEventListener('click',e=>{
+  const v=e.target.dataset.v;if(v&&D){view=v;render()}
+});
+$('#refresh').onclick=()=>{toast('Refreshing…');load()};
+$('#main').addEventListener('click',e=>{
+  const f=e.target.dataset.f,c=e.target.dataset.c,g=e.target.dataset.go;
+  if(g){view=g;render()}
+  if(f){filter=f;render()}
+  if(c){const x=D.units.find(u=>u.unit===c);
+    copyText(`Hi ${x.tenant}, this is a reminder that rent of ${money(x.balance)} for unit ${x.unit} was due on ${fmtDate(x.due)}. Please arrange payment as soon as you can. Thank you.`)}
+});
+load();
+</script>
+</body>
+</html>
